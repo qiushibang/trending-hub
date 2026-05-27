@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Daily Trend Site API
+  version: 1.0.0
+  description: >
+    APIs for fetching daily top10 trends from GitHub/Twitter/ByteTech, triggering manual refresh,
+    and getting per-source status. Enveloped by a standard response.
+servers:
+  - url: http://localhost:8787
+paths:
+  /api/trends/{source}/daily:
+    get:
+      summary: Get daily top10 for a source
+      parameters:
+        - in: path
+          name: source
+          required: true
+          schema:
+            type: string
+            enum: [github, twitter, bytetech]
+      responses:
+        '200':
+          description: Daily trend snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyTrendsResponse'
+  /api/refresh:
+    post:
+      summary: Trigger manual refresh (optionally per-source)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: string
+                  enum: [github, twitter, bytetech]
+      responses:
+        '202':
+          description: Refresh accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshAcceptedResponse'
+  /api/status:
+    get:
+      summary: Get per-source last status
+      responses:
+        '200':
+          description: Per-source status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+components:
+  schemas:
+    ResponseEnvelopeBase:
+      type: object
+      required: [success, data, error]
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+    TrendingProject:
+      type: object
+      required: [id, title, url, rank, source]
+      properties:
+        id: { type: string }
+        source:
+          type: string
+          enum: [github, twitter, bytetech]
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        url: { type: string, format: uri }
+        rank: { type: integer, minimum: 1, maximum: 10 }
+    DailyTrendSnapshot:
+      type: object
+      required: [source, date, status, updatedAt, items]
+      properties:
+        source:
+          type: string
+          enum: [github, twitter, bytetech]
+        date: { type: string, format: date }
+        status:
+          type: string
+          enum: [fresh, fallback, failed]
+        capturePath:
+          type: string
+          nullable: true
+          enum: [public_fetch, page_api, network_response, dom_fallback]
+        updatedAt: { type: string, format: date-time }
+        errorMessage: { type: string, nullable: true }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrendingProject'
+    DailyTrendsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DailyTrendSnapshot'
+    RefreshAcceptedResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                jobId: { type: string }
+                trigger: { type: string, enum: [cron, manual] }
+    SourceStatus:
+      type: object
+      required: [source, lastStatus, lastUpdatedAt]
+      properties:
+        source:
+          type: string
+          enum: [github, twitter, bytetech]
+        lastStatus:
+          type: string
+          enum: [fresh, fallback, failed, unknown]
+        lastUpdatedAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+          nullable: true
+    StatusResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                sources:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SourceStatus'

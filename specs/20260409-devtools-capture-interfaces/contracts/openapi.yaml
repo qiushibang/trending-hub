@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: DevTools Capture Interfaces API
+  version: 1.0.0
+  description: >-
+    APIs for authorized-site request capture, session validation/refresh,
+    candidate interface extraction, and replay verification.
+servers:
+  - url: http://localhost:8787
+paths:
+  /api/sites:
+    get:
+      summary: List authorized sites
+      responses:
+        '200':
+          description: Site list
+    post:
+      summary: Register authorized site profile
+      responses:
+        '201':
+          description: Created
+  /api/capture/runs:
+    post:
+      summary: Start a capture run
+      responses:
+        '202':
+          description: Accepted
+  /api/capture/runs/{runId}:
+    get:
+      summary: Get capture run status and metrics
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Run details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureRunResponse'
+  /api/sessions/validate:
+    post:
+      summary: Validate session credential for site
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionValidateResponse'
+  /api/sessions/refresh:
+    post:
+      summary: Refresh session via user-authorized browser flow
+      responses:
+        '200':
+          description: Refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionRefreshResponse'
+  /api/candidates:
+    get:
+      summary: List candidate APIs from a capture run
+      responses:
+        '200':
+          description: Candidate list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidatesResponse'
+  /api/candidates/{candidateId}/replay:
+    post:
+      summary: Replay a candidate API with bound credential
+      parameters:
+        - in: path
+          name: candidateId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Replay result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateReplayResponse'
+components:
+  schemas:
+    ResponseEnvelopeBase:
+      type: object
+      required: [success, data, error]
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+    SiteProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        baseUrl:
+          type: string
+          format: uri
+        authStrategy:
+          type: string
+          enum: [cookie, session, token]
+        isAuthorized:
+          type: boolean
+    CaptureRunMetrics:
+      type: object
+      required: [successRate, replaySuccessRate, sessionRefreshCount, captureDurationMs]
+      properties:
+        successRate:
+          type: number
+        replaySuccessRate:
+          type: number
+        sessionRefreshCount:
+          type: integer
+        captureDurationMs:
+          type: integer
+    ThresholdAlert:
+      type: object
+      required: [metric, threshold, actual, message]
+      properties:
+        metric:
+          type: string
+          enum: [captureDurationMs, replaySuccessRate]
+        threshold:
+          type: number
+        actual:
+          type: number
+        message:
+          type: string
+    ThresholdEvaluation:
+      type: object
+      required: [passed, alerts]
+      properties:
+        passed:
+          type: boolean
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThresholdAlert'
+    CaptureRunStatus:
+      type: object
+      required: [runId, status, metrics, thresholdEvaluation]
+      properties:
+        runId:
+          type: string
+        status:
+          type: string
+          enum: [running, succeeded, failed]
+        metrics:
+          $ref: '#/components/schemas/CaptureRunMetrics'
+        thresholdEvaluation:
+          $ref: '#/components/schemas/ThresholdEvaluation'
+    ApiCandidate:
+      type: object
+      required: [id, method, pathTemplate, authType, confidenceScore]
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+        pathTemplate:
+          type: string
+        authType:
+          type: string
+          enum: [cookie, session, token]
+        confidenceScore:
+          type: number
+    CandidatesResult:
+      type: object
+      required: [captureRunId, candidates]
+      properties:
+        captureRunId:
+          type: string
+          nullable: true
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiCandidate'
+    SessionValidateResult:
+      type: object
+      required: [status, isValid]
+      properties:
+        status:
+          type: string
+          enum: [valid, expired, revoked]
+        isValid:
+          type: boolean
+    SessionRefreshResult:
+      type: object
+      required: [refreshed, status, reason]
+      properties:
+        refreshed:
+          type: boolean
+        status:
+          type: string
+          enum: [valid, expired, revoked]
+        reason:
+          type: string
+          nullable: true
+    CandidateReplayResult:
+      type: object
+      required: [candidateId, replayed, status]
+      properties:
+        candidateId:
+          type: string
+        replayed:
+          type: boolean
+        status:
+          type: string
+          enum: [valid, expired, revoked]
+    CaptureRunResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CaptureRunStatus'
+    CandidatesResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CandidatesResult'
+            metadata:
+              type: object
+              properties:
+                total:
+                  type: integer
+    SessionValidateResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SessionValidateResult'
+    SessionRefreshResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SessionRefreshResult'
+    CandidateReplayResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CandidateReplayResult'

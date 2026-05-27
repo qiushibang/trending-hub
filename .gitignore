@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+*.log
+log/
+.DS_Store
+.claude/
+.trae/
+.ttadk/
+.mcp.json
+config/mcporter.json
+AGENTS.md

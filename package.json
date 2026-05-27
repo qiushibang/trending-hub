@@ -1,0 +1,36 @@
+{
+  "name": "claude_project",
+  "version": "1.0.0",
+  "description": "DevTools capture and interface extraction tool",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:backend": "tsc -p tsconfig.json --pretty",
+    "test": "vitest run"
+  },
+  "eslintConfig": {
+    "root": true,
+    "env": {
+      "node": true,
+      "es2022": true
+    }
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "trailingComma": "none",
+    "printWidth": 100
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "better-sqlite3": "^12.8.0",
+    "pino": "^10.3.1",
+    "playwright": "^1.59.1",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.4",
+    "zod": "^4.3.6"
+  }
+}
